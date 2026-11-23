@@ -1,6 +1,8 @@
 
 const bcrypt = require("bcryptjs");
-const pool = require("../config/db");
+const { eq } = require("drizzle-orm");
+const { db } = require("../config/db");
+const { users } = require("../database/schema");
 
 const register = async (req, res) => {
   try {
@@ -38,12 +40,13 @@ const register = async (req, res) => {
     }
 
     // 5. Check existing user
-    const existingUser = await pool.query(
-      "SELECT id FROM users WHERE email = $1",
-      [normalizedEmail]
-    );
+    const existingUser = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, normalizedEmail))
+      .limit(1);
 
-    if (existingUser.rows.length > 0) {
+    if (existingUser.length > 0) {
       return res.status(409).json({
         message: "An account with this email already exists",
       });
@@ -53,20 +56,14 @@ const register = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 12);
 
     // 7. Insert user into PostgreSQL
-    const result = await pool.query(
-      `INSERT INTO users (name, email, password)
-       VALUES ($1, $2, $3)
-       RETURNING id, name, email`,
-      [
-        typeof name === "string" && name.trim()
-          ? name.trim()
-          : null,
-        normalizedEmail,
-        hashedPassword,
-      ]
-    );
-
-    const user = result.rows[0];
+    const [user] = await db
+      .insert(users)
+      .values({
+        name: typeof name === "string" && name.trim() ? name.trim() : null,
+        email: normalizedEmail,
+        password: hashedPassword,
+      })
+      .returning({ id: users.id, name: users.name, email: users.email });
 
     // 8. Send response
     return res.status(201).json({
@@ -81,7 +78,8 @@ const register = async (req, res) => {
   } catch (error) {
     console.error("Registration error:", error);
 
-    if (error.code === "23505") {
+    // 23505 = unique violation. Drizzle wraps pg errors, so the code may be on error.cause.
+    if (error.code === "23505" || error.cause?.code === "23505") {
       return res.status(409).json({
         message: "An account with this email already exists",
       });

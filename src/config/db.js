@@ -1,5 +1,6 @@
-
 const { Pool } = require("pg");
+const { drizzle } = require("drizzle-orm/node-postgres");
+const schema = require("../database/schema");
 require("dotenv").config();
 
 const pool = new Pool({
@@ -9,6 +10,7 @@ const pool = new Pool({
   password: process.env.DB_PASSWORD,
   port: Number(process.env.DB_PORT),
 });
+
 pool.connect()
   .then((client) => {
     console.log("Database connected:", process.env.DB_NAME);
@@ -18,4 +20,7 @@ pool.connect()
     console.error("Database connection failed:", err.message);
   });
 
-module.exports = pool;
+// Drizzle wraps the same pg pool, so both share one set of connections.
+const db = drizzle(pool, { schema });
+
+module.exports = { pool, db };

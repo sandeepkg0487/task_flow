@@ -1,3 +1,6 @@
+const { sql } = require("drizzle-orm");
+const { permissions: permissionsTable } = require("../schema");
+
 const permissions = [
   // TASKS MODULE
   {
@@ -52,24 +55,25 @@ const permissions = [
   },
 ];
 
-const seedPermissions = async (client) => {
-  for (const permission of permissions) {
-    await client.query(
-      `INSERT INTO permissions
-        (module_name, name, action, description)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (module_name, action)
-       DO UPDATE SET
-         name = EXCLUDED.name,
-         description = EXCLUDED.description`,
-      [
-        permission.module_name,
-        permission.name,
-        permission.action,
-        permission.description,
-      ]
-    );
-  }
+// Insert all permissions; if (module, action) already exists, update its name and description.
+const seedPermissions = async (tx) => {
+  await tx
+    .insert(permissionsTable)
+    .values(
+      permissions.map((p) => ({
+        moduleName: p.module_name,
+        name: p.name,
+        action: p.action,
+        description: p.description,
+      }))
+    )
+    .onConflictDoUpdate({
+      target: [permissionsTable.moduleName, permissionsTable.action],
+      set: {
+        name: sql`excluded.name`,
+        description: sql`excluded.description`,
+      },
+    });
 
   console.log("Permissions seeded");
 };
