@@ -1,10 +1,9 @@
 // scripts/setupDatabase.js
+// Creates the application database if it does not exist yet.
 
 require("dotenv").config();
 
 const { Client } = require("pg");
-const { runner } = require("node-pg-migrate");
-const path = require("path");
 
 const {
   DB_HOST,
@@ -57,37 +56,8 @@ const setupDatabase = async () => {
       console.log("Database already exists.");
     }
 
-    await client.end();
-    client = null;
-
-    // Build a connection URL safely, including special characters
-    const databaseUrl = new URL("postgresql://localhost");
-
-    databaseUrl.hostname = DB_HOST;
-    databaseUrl.port = String(DB_PORT);
-    databaseUrl.username = DB_USER;
-    databaseUrl.password = DB_PASSWORD || "";
-    databaseUrl.pathname = `/${DB_NAME}`;
-
-    // Run pending migrations
-    console.log("Running database migrations...");
-
-   
-
-
-    await runner({
-  databaseUrl: process.env.DATABASE_URL,
-  dir: path.resolve(__dirname, "../migrations"),
-  direction: "up",
-  migrationsTable: "pgmigrations",
-  verbose: true,
-  singleTransaction: true,
-});
-
-    console.log("--------------------------------");
-    console.log("Database setup completed!");
-    console.log("Database:", DB_NAME);
-    console.log("--------------------------------");
+    // Tables are created by Drizzle migrations: npm run db:migrate
+    console.log(`Database ready: ${DB_NAME}`);
 
   } catch (error) {
     console.error("Database setup failed:", error.message);

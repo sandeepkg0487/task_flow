@@ -6,8 +6,11 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "db:setup": "node scripts/setupDatabase.js",
-    "db:migrate": "node src/database/migrate.js",
+    "db:create": "node scripts/setupDatabase.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "db:setup": "npm run db:create && npm run db:migrate",
     "db:seed": "node src/database/seeders/index.js"
   },
   "keywords": [],
